@@ -1,12 +1,12 @@
 # Java Design Patterns
 
-Implementações práticas de **Design Patterns** com Java, começando pelos padrões clássicos do GoF e evoluindo para aplicações com Spring Boot.
+Implementações práticas de **Design Patterns** com Java puro e Spring Boot, aplicadas em exemplos pequenos e executáveis.
 
-O projeto tem finalidade educacional: cada padrão apresenta o problema que resolve, uma implementação pequena e testes automatizados.
+O projeto tem finalidade educacional: demonstrar como os padrões ajudam a organizar o código, reduzir acoplamento e facilitar manutenção. Cada módulo aborda um contexto diferente.
 
-## O que já está implementado
+## Módulos
 
-### Java puro - módulo `java-core`
+### 1. Java puro — `java-core`
 
 | Categoria | Padrão | Exemplo |
 |---|---|---|
@@ -14,29 +14,56 @@ O projeto tem finalidade educacional: cada padrão apresenta o problema que reso
 | Comportamental | Strategy | Cálculo de descontos com algoritmos intercambiáveis |
 | Estrutural | Facade | Fachada para controlar um sistema de home theater |
 
-Cada implementação possui testes com JUnit 5.
+As implementações possuem testes automatizados com JUnit 5.
+
+### 2. Spring Boot — `spring-boot`
+
+API REST de gerenciamento de clientes, inspirada no laboratório de padrões de projeto da DIO e atualizada para uma estrutura moderna com Spring Boot.
+
+**Funcionalidades**
+- Cadastro, listagem, consulta, atualização e exclusão de clientes.
+- Persistência com Spring Data JPA e banco H2 em memória.
+- Consulta de endereço pelo CEP usando a API pública ViaCEP.
+- Validação dos dados recebidos e respostas padronizadas para erros.
+- Testes de integração dos principais cenários da API.
+
+**Padrões e conceitos aplicados**
+- **Singleton:** os componentes gerenciados pelo Spring usam escopo singleton por padrão.
+- **Strategy:** a interface `EnderecoProvider` permite substituir a fonte de consulta de endereços sem modificar a regra de clientes.
+- **Facade:** `ClienteServiceImpl` centraliza o fluxo de cadastro e atualização, coordenando persistência e consulta de endereço.
+- **Injeção de dependência:** dependências são recebidas por construtor, facilitando testes e manutenção.
 
 ## Tecnologias
 
 - Java 21
 - Maven
-- JUnit 5
-- GitHub Actions (integração contínua)
+- Spring Boot 3.5.8
+- Spring Web
+- Spring Data JPA
+- Jakarta Validation
+- H2 Database
+- JUnit 5 e Spring Boot Test
+- GitHub Actions
 
 ## Estrutura do projeto
 
 ```text
 java-design-patterns/
-├── .github/
-│   └── workflows/
-│       └── maven.yml
+├── .github/workflows/maven.yml
 ├── java-core/
+│   └── src/
+│       ├── main/java/com/ericikeda/designpatterns/
+│       └── test/java/com/ericikeda/designpatterns/
+├── spring-boot/
 │   ├── src/
-│   │   ├── main/java/com/ericikeda/designpatterns/
-│   │   │   ├── behavioral/strategy/
-│   │   │   ├── creational/singleton/
-│   │   │   ├── structural/facade/
-│   │   │   └── PatternExamples.java
+│   │   ├── main/
+│   │   │   ├── java/com/ericikeda/designpatterns/
+│   │   │   │   ├── controller/
+│   │   │   │   ├── integration/
+│   │   │   │   ├── model/
+│   │   │   │   ├── repository/
+│   │   │   │   └── service/
+│   │   │   └── resources/application.properties
 │   │   └── test/java/com/ericikeda/designpatterns/
 │   └── pom.xml
 ├── pom.xml
@@ -47,46 +74,89 @@ java-design-patterns/
 
 **Pré-requisitos:** JDK 21 e Maven 3.9 ou superior.
 
-1. Clone o repositório:
-   ```bash
-   git clone https://github.com/EricIkeda1/java-design-patterns.git
-   cd java-design-patterns
-   ```
+Clone o repositório e entre na pasta:
 
-2. Execute os testes:
-   ```bash
-   mvn clean verify
-   ```
+```bash
+git clone https://github.com/EricIkeda1/java-design-patterns.git
+cd java-design-patterns
+```
 
-3. Para executar os exemplos no VS Code, abra `java-core/src/main/java/com/ericikeda/designpatterns/PatternExamples.java` e clique em **Run** acima do método `main`. A extensão Extension Pack for Java facilita essa execução.
+Execute os testes de todos os módulos:
+
+```bash
+mvn clean verify
+```
+
+### Executar a API Spring Boot
+
+Na raiz do projeto:
+
+```bash
+mvn -pl spring-boot spring-boot:run
+```
+
+A API ficará disponível em `http://localhost:8080`.
+
+### Endpoints
+
+| Método | Endpoint | Descrição |
+|---|---|---|
+| POST | `/api/clientes` | Cadastra um cliente |
+| GET | `/api/clientes` | Lista os clientes |
+| GET | `/api/clientes/{id}` | Consulta um cliente |
+| PUT | `/api/clientes/{id}` | Atualiza um cliente |
+| DELETE | `/api/clientes/{id}` | Exclui um cliente |
+
+Exemplo de cadastro:
+
+```json
+{
+  "nome": "Maria Silva",
+  "email": "maria@email.com",
+  "cep": "01001-000"
+}
+```
+
+O endereço é preenchido quando o CEP é localizado pelo ViaCEP. Se a consulta não encontrar o CEP, o cliente ainda pode ser cadastrado sem os dados de endereço.
+
+O console H2 para desenvolvimento está disponível em `http://localhost:8080/h2-console`:
+- JDBC URL: `jdbc:h2:mem:clientesdb`
+- User: `sa`
+- Password: em branco
+
+> O banco é em memória: os dados são reiniciados quando a aplicação é encerrada.
 
 ## Entendendo os padrões
 
 ### Singleton
-Garante um único objeto de configuração compartilhado. O exemplo utiliza a técnica *Initialization-on-demand holder*, aproveitando a garantia de inicialização thread-safe da JVM.
+Garante um único objeto de configuração compartilhado. No módulo Java puro, o exemplo utiliza *Initialization-on-demand holder*. No Spring, os beans são singleton por padrão dentro do contexto da aplicação.
 
 ### Strategy
-Permite trocar o algoritmo de desconto sem alterar o serviço de checkout. O exemplo inclui estratégias sem desconto e com percentual configurável.
+Permite trocar o algoritmo ou serviço utilizado sem alterar quem o consome. No módulo Java puro, é aplicado ao cálculo de descontos. No Spring Boot, `EnderecoProvider` abstrai a consulta de CEP.
 
 ### Facade
-Fornece uma interface simplificada para coordenar projetor, áudio e reprodução de mídia. O cliente não precisa chamar cada subsistema manualmente.
+Fornece uma interface simplificada para coordenar operações de subsistemas. No módulo Java puro, coordena os equipamentos de um home theater. Na API, o serviço de clientes organiza o fluxo entre repositório e provedor de endereço.
 
-## Próximas etapas
+## Status do projeto
 
 - [x] Singleton com Java puro
 - [x] Strategy com Java puro
 - [x] Facade com Java puro
-- [x] Testes automatizados com JUnit 5
+- [x] Testes automatizados do módulo Java puro
 - [x] Pipeline de integração contínua
+- [x] API REST com Spring Boot
+- [x] Persistência com Spring Data JPA e H2
+- [x] Integração com ViaCEP
+- [x] Validação e tratamento de erros
+- [x] Testes de integração da API
 - [ ] Outros padrões GoF
-- [ ] Aplicação prática com Spring Boot
-- [ ] Documentação complementar e diagramas
 
 ## Referências
 
-- [Desafio DIO - Design Patterns com Java: Dos Clássicos (GoF) ao Spring Framework](https://www.dio.me/)
-- [Laboratório DIO - Padrões de Projeto com Java](https://github.com/digitalinnovationone/lab-padroes-projeto-java)
-- [Laboratório DIO - Padrões de Projeto com Spring](https://github.com/digitalinnovationone/lab-padroes-projeto-spring)
+- [Desafio DIO — Design Patterns com Java: dos clássicos (GoF) ao Spring Framework](https://www.dio.me/)
+- [Laboratório DIO — Padrões de Projeto com Java](https://github.com/digitalinnovationone/lab-padroes-projeto-java)
+- [Laboratório DIO — Padrões de Projeto com Spring](https://github.com/digitalinnovationone/lab-padroes-projeto-spring)
+- [Documentação oficial do Spring Boot](https://docs.spring.io/spring-boot/)
 
 Este repositório é uma implementação independente para estudo, inspirada nos conceitos e materiais de referência do desafio.
 
